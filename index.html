@@ -1,0 +1,30 @@
+<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Patel Shree Kirana</title><style>
+body{font-family:Arial;margin:0;background:#f3f5f7;color:#222}header{background:#145a46;color:white;padding:18px;font-size:22px;font-weight:bold}
+main{padding:14px}.card{background:white;padding:14px;margin:10px 0;border-radius:12px;box-shadow:0 1px 5px #ddd}
+input,button,select{padding:11px;margin:5px 0;width:100%;box-sizing:border-box;border:1px solid #bbb;border-radius:8px;font-size:16px}
+button{background:#145a46;color:white;border:0;font-weight:bold}.tabs{display:flex;gap:5px;flex-wrap:wrap}.tabs button{width:auto;flex:1}
+.small{color:#666;font-size:13px}.row{display:flex;gap:8px}.row>*{flex:1}table{width:100%;border-collapse:collapse}td,th{padding:7px;border-bottom:1px solid #ddd;text-align:left}
+</style></head><body><header>Patel Shree Kirana</header><main>
+<div class="tabs"><button onclick="show('dash')">होम</button><button onclick="show('products')">सामान</button><button onclick="show('purchase')">खरीद</button><button onclick="show('sale')">बिक्री</button><button onclick="show('suppliers')">सप्लायर</button></div>
+<section id="dash" class="card"><h3>डैशबोर्ड</h3><p id="stats">लोड हो रहा है...</p><p class="small">आपका डेटा इसी मोबाइल में सेव रहता है। समय-समय पर बैकअप डाउनलोड करें।</p><button onclick="backup()">डेटा बैकअप डाउनलोड</button><input type="file" id="restorefile" onchange="restore(event)" accept=".json"></section>
+<section id="products" class="card" hidden><h3>नया सामान जोड़ें</h3><input id="pname" placeholder="सामान का नाम"><div class="row"><input id="units" type="number" placeholder="एक पेटी में नग"><input id="caseprice" type="number" placeholder="पेटी खरीद भाव"></div><div class="row"><input id="piececost" type="number" placeholder="एक नग खरीद भाव"><input id="retail" type="number" placeholder="रिटेल बिक्री भाव"></div><input id="wholesale" type="number" placeholder="होलसेल भाव प्रति नग"><button onclick="addProduct()">सामान सेव करें</button><div id="plist"></div></section>
+<section id="purchase" class="card" hidden><h3>खरीद एंट्री</h3><select id="buyproduct"></select><div class="row"><input id="cases" type="number" placeholder="पेटी संख्या"><input id="loose" type="number" placeholder="खुले नग"></div><input id="looseprice" type="number" placeholder="खुले नग का कुल खरीद भाव"><button onclick="buy()">खरीद सेव करें</button></section>
+<section id="sale" class="card" hidden><h3>बिक्री / बिल</h3><select id="sellproduct"></select><div class="row"><input id="qty" type="number" placeholder="मात्रा नग"><select id="kind"><option value="retail">रिटेल</option><option value="wholesale">होलसेल</option></select></div><button onclick="sell()">बिक्री सेव करें</button><div id="saleslist"></div></section>
+<section id="suppliers" class="card" hidden><h3>सप्लायर जोड़ें</h3><input id="sname" placeholder="होलसेलर / सप्लायर का नाम"><input id="sphone" placeholder="मोबाइल नंबर"><button onclick="addSupplier()">सप्लायर सेव करें</button><div id="slist"></div></section>
+</main><script>
+let db=JSON.parse(localStorage.getItem('psk')||'{"products":[],"suppliers":[],"sales":[]}');
+function save(){localStorage.setItem('psk',JSON.stringify(db));render()}
+function show(id){document.querySelectorAll('main section').forEach(x=>x.hidden=true);document.getElementById(id).hidden=false;render()}
+function addProduct(){let n=pname.value.trim();if(!n)return alert('सामान का नाम लिखें');db.products.push({name:n,units:+units.value||1,caseprice:+caseprice.value||0,cost:+piececost.value||0,retail:+retail.value||0,wholesale:+wholesale.value||0,stock:0});['pname','units','caseprice','piececost','retail','wholesale'].forEach(x=>document.getElementById(x).value='');save()}
+function buy(){let p=db.products[+buyproduct.value];if(!p)return;let c=+cases.value||0,l=+loose.value||0,lp=+looseprice.value||0,total=c*p.units+l,cost=c*p.caseprice+lp;p.stock+=total;if(total)p.cost=cost/total;save();alert('खरीद सेव हो गई')}
+function sell(){let p=db.products[+sellproduct.value],q=+qty.value||0;if(!p||q<1)return;if(q>p.stock)return alert('स्टॉक कम है');p.stock-=q;let price=kind.value==='retail'?p.retail:p.wholesale;db.sales.unshift({name:p.name,qty:q,amount:q*price,date:new Date().toLocaleString()});save();alert('बिक्री सेव हो गई')}
+function addSupplier(){if(!sname.value.trim())return;db.suppliers.push({name:sname.value,phone:sphone.value});sname.value='';sphone.value='';save()}
+function render(){stats.textContent='कुल सामान: '+db.products.length+' | कुल सप्लायर: '+db.suppliers.length+' | आज/कुल बिक्री रिकॉर्ड: '+db.sales.length;
+plist.innerHTML=db.products.map(p=>'<p>'+p.name+' — स्टॉक '+p.stock+' नग | खरीद ₹'+p.cost.toFixed(2)+'</p>').join('');
+slist.innerHTML=db.suppliers.map(s=>'<p>'+s.name+' — '+s.phone+'</p>').join('');
+saleslist.innerHTML=db.sales.slice(0,20).map(s=>'<p>'+s.date+' — '+s.name+' × '+s.qty+' = ₹'+s.amount+'</p>').join('');
+buyproduct.innerHTML=sellproduct.innerHTML=db.products.map((p,i)=>'<option value="'+i+'">'+p.name+'</option>').join('')}
+function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='Patel-Shree-Kirana-backup.json';a.click()}
+function restore(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{db=JSON.parse(r.result);save();alert('बैकअप वापस आ गया')}catch{alert('गलत बैकअप फाइल')}};r.readAsText(f)}
+render();
+</script></body></html>
